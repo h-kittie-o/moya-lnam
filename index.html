@@ -237,97 +237,123 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg
   });
 })();
 
-/* Шапка: логотип, квітка, зірочка й чашка постійно міняються місцями.
+/* Шапка: логотип, квітка, зірочка й чашка постійно міняються місцями,
+   а назва «ходить» між ними: зліва від неї буває 1, 2 або 3 предмети.
    Хто їде в один бік — підстрибує, хто в інший — пірнає, тож лінії не торкаються;
    через назву перелітають з запасом, а високі елементи трохи стискаються в польоті */
 (() => {
   const brand = document.querySelector('.brand');
   const title = brand.querySelector('h1');
   const els = [...brand.querySelectorAll('.el')];          // logo, flower, star, cup
-  let arr = [0, 1, 2, 3];                                   // хто на якому місці (0 — перед назвою)
+  let seq = [0, 1, 2, 3];                                   // порядок предметів у рядку
+  let k = 1;                                                // скільки з них перед назвою
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
 
-  const apply = a => a.forEach((id, slot) => {
-    els[id].classList.remove('s0', 's1', 's2', 's3');
-    els[id].classList.add('s' + slot);
-  });
-  const moves = [
-    a => [a[1], a[0], a[2], a[3]],   // через назву
-    a => [a[1], a[0], a[2], a[3]],   //   (частіше)
-    a => [a[0], a[2], a[1], a[3]],
-    a => [a[0], a[1], a[3], a[2]],
-    a => [a[0], a[2], a[3], a[1]],   // перший праворуч перестрибує в кінець
-    a => [a[0], a[3], a[1], a[2]],   // останній — на початок
-    a => [a[1], a[2], a[3], a[0]],   // усі по колу вперед
-    a => [a[3], a[0], a[1], a[2]],   // усі по колу назад
-  ];
+  const layout = (sq, kk) => {
+    title.style.order = kk;
+    sq.forEach((id, p) => {
+      const e = els[id];
+      e.classList.remove('s0', 's1', 's2', 's3');
+      e.style.order = p < kk ? p : p + 1;
+      const gap = p === kk - 1 ? 8 : p === 3 ? 0 : 6;     // до назви 8, між предметами 6
+      e.style.marginRight = `calc(${gap} * var(--u))`;
+    });
+  };
+
+  const rot = (a, from, to, dir) => {                        // обертання шматка a[from..to]
+    const b = a.slice(), part = a.slice(from, to + 1);
+    const r = dir > 0 ? part.slice(1).concat(part[0]) : [part[part.length - 1]].concat(part.slice(0, -1));
+    b.splice(from, part.length, ...r); return b;
+  };
+  const swap = (a, p) => { const b = a.slice(); [b[p], b[p + 1]] = [b[p + 1], b[p]]; return b; };
+
+  const options = (sq, kk) => {
+    const o = [];
+    const add = (w, ns, nk) => { for (let i = 0; i < w; i++) o.push([ns, nk]); };
+    if (kk < 3) add(3, sq, kk + 1);                          // назва проходить вправо повз предмет
+    if (kk > 1) add(3, sq, kk - 1);                          // назва проходить вліво
+    add(2, swap(sq, kk - 1), kk);                            // двоє міняються через назву
+    for (let p = 0; p < 3; p++) if (p !== kk - 1) add(1, swap(sq, p), kk);   // сусіди міняються
+    if (kk === 1) { add(1, rot(sq, 1, 3, 1), kk); add(1, rot(sq, 1, 3, -1), kk); }  // троє справа по колу
+    if (kk === 3) { add(1, rot(sq, 0, 2, 1), kk); add(1, rot(sq, 0, 2, -1), kk); }  // троє зліва по колу
+    add(1, rot(sq, 0, 3, 1), kk); add(1, rot(sq, 0, 3, -1), kk);                    // усі по колу
+    if (kk < 3) add(1, rot(sq, 0, 3, -1), kk + 1);           // останній перелітає на початок
+    if (kk > 1) add(1, rot(sq, 0, 3, 1), kk - 1);            // перший перелітає в кінець
+    return o;
+  };
+
   const ease = 'cubic-bezier(.4,0,.3,1)';
-  let lastKey = '';
+  let prevKey = '';
 
   const step = () => {
     if (document.hidden) { setTimeout(step, 800); return; }
-    let next, key;
-    do { next = moves[Math.floor(Math.random() * moves.length)](arr); key = next.join(''); }
-    while (key === arr.join('') || key === lastKey);       // не повертатися одразу назад
-    lastKey = arr.join('');
+    const opts = options(seq, k).filter(([ns, nk]) => ns.join('') + nk !== prevKey);
+    const [ns, nk] = opts[Math.floor(Math.random() * opts.length)];
+    prevKey = seq.join('') + k;                              // не повертатися одразу назад
 
     const u = brand.getBoundingClientRect().height / 53;
     const sy = scrollY;
     const r0 = els.map(e => e.getBoundingClientRect());
     const t0 = title.getBoundingClientRect();
-    apply(next);
+    layout(ns, nk);
     const r1 = els.map(e => e.getBoundingClientRect());
     const t1 = title.getBoundingClientRect();
+    seq = ns; k = nk;
 
-    const cy = r0[0].top + r0[0].height / 2 + sy;          // середня лінія шапки
-    const topLimit = 7, bottomLimit = brand.getBoundingClientRect().bottom + sy + 40 * u;
+    const cy = r0[0].top + r0[0].height / 2 + sy;           // середня лінія шапки
+    const topLimit = 5, bottomLimit = brand.getBoundingClientRect().bottom + sy + 40 * u;
     const movers = [0, 1, 2, 3].filter(i => Math.abs(r0[i].left - r1[i].left) > .5);
-    if (!movers.length) { arr = next; setTimeout(step, 400); return; }
-
-    // напрямок: хто їде найдалі — вгору, якщо він не найвищий; решта — навпаки
     const dist = i => Math.abs(r1[i].left - r0[i].left);
-    const far = movers.reduce((m, i) => dist(i) > dist(m) ? i : m, movers[0]);
-    const farRight = r1[far].left > r0[far].left;
-    const farUp = movers.length === 2
-      ? r0[far].height <= r0[movers.find(i => i !== far)].height
-      : !(movers.every(i => i === far || r0[i].height < r0[far].height));
-    const isUp = i => ((r1[i].left > r0[i].left) === farRight) ? farUp : !farUp;
 
-    // що лежить на шляху (нерухоме): назва й елементи, які стоять
-    const glyphHalf = 9.8 * u;
-    const obstacles = [{ l: Math.min(t0.left, t1.left), r: Math.max(t0.right, t1.right), half: glyphHalf }]
-      .concat([0, 1, 2, 3].filter(i => !movers.includes(i)).map(i => ({ l: r0[i].left, r: r0[i].right, half: r0[i].height / 2 })));
+    // напрямок: хто їде найдалі — вгору, якщо він не найвищий; решта — навпаки.
+    // Один предмет, що проходить повз назву: низенькі — над нею, високі — під нею
+    let isUp = () => false;
+    if (movers.length === 1) {
+      const up = r0[movers[0]].height < 35 * u;
+      isUp = () => up;
+    } else if (movers.length) {
+      const far = movers.reduce((m, i) => dist(i) > dist(m) ? i : m, movers[0]);
+      const farRight = r1[far].left > r0[far].left;
+      const farUp = movers.some(i => i !== far && r0[i].height > r0[far].height);
+      isUp = i => ((r1[i].left > r0[i].left) === farRight) ? farUp : !farUp;
+    }
 
-    const maxDist = Math.max(...movers.map(dist), Math.abs(t1.left - t0.left));
-    const DUR = 880 + Math.min(260, maxDist / u) * .8;
+    const glyphHalf = 9.8 * u, ang = 11 * Math.PI / 180;
+    const still = [0, 1, 2, 3].filter(i => !movers.includes(i));
+    const DUR = 880 + Math.min(260, Math.max(0, ...movers.map(dist), Math.abs(t1.left - t0.left)) / u) * .8;
 
     movers.forEach(i => {
-      const a = r0[i], b = r1[i], h = a.height, up = isUp(i);
+      const a = r0[i], b = r1[i], up = isUp(i);
+      const h = a.height * Math.cos(ang) + a.width * Math.sin(ang) * .5;   // висота з нахилом у польоті
       const l = Math.min(a.left, b.left) + 1, r = Math.max(a.right, b.right) - 1;
       let c = 2 * u;
-      obstacles.forEach(o => { if (o.r > l && o.l < r) c = Math.max(c, o.half + 3 * u); });
+      if ((a.left < t0.left) !== (b.left < t1.left)) c = Math.max(c, glyphHalf + 5 * u);   // проходить повз назву
+      still.forEach(j => { if (r0[j].right > l && r0[j].left < r) c = Math.max(c, r0[j].height / 2 + 4 * u); });
       const room = up ? cy - topLimit - c : bottomLimit - cy - c;
       const s = Math.max(.55, Math.min(1, room / h));
       const y = (up ? -1 : 1) * (c + s * h / 2);
-      const dx = a.left - b.left, k = Math.min(.05, 4 * u / Math.abs(dx));
-      const rot = (up ? -11 : 8) * (dx < 0 ? 1 : -1);
+      const dx = a.left - b.left, kx = Math.min(.05, 4 * u / Math.abs(dx));
+      const tilt = (up ? -11 : 8) * (dx < 0 ? 1 : -1);
       els[i].animate([
         { offset: 0,   transform: `translate(${dx}px,0)`, easing: ease },
-        { offset: .26, transform: `translate(${dx * (1 - k)}px,${y}px) rotate(${rot}deg) scale(${s})`, easing: ease },
-        { offset: .64, transform: `translate(${dx * k}px,${y}px) rotate(${-rot * .4}deg) scale(${s})`, easing: ease },
+        { offset: .26, transform: `translate(${dx * (1 - kx)}px,${y}px) rotate(${tilt}deg) scale(${s})`, easing: ease },
+        { offset: .64, transform: `translate(${dx * kx}px,${y}px) rotate(${-tilt * .4}deg) scale(${s})`, easing: ease },
         { offset: .84, transform: 'translate(0,0) scale(1.08,.92)', easing: ease },
         { offset: 1,   transform: 'none' }
       ], { duration: DUR });
     });
-    const tdx = t0.left - t1.left;
-    if (Math.abs(tdx) > .5) title.animate([
-      { offset: 0,   transform: `translateX(${tdx}px)` },
-      { offset: .22, transform: `translateX(${tdx}px)`, easing: ease },
-      { offset: .8,  transform: 'none' },
-      { offset: 1,   transform: 'none' }
-    ], { duration: DUR });
+    const tdx = t0.left - t1.left;                           // назва їде в тому ж темпі, що й предмети
+    if (Math.abs(tdx) > .5) {
+      const kt = Math.min(.05, 4 * u / Math.abs(tdx));
+      title.animate([
+        { offset: 0,   transform: `translateX(${tdx}px)`, easing: ease },
+        { offset: .26, transform: `translateX(${tdx * (1 - kt)}px)`, easing: ease },
+        { offset: .64, transform: `translateX(${tdx * kt}px)`, easing: ease },
+        { offset: .84, transform: 'none' },
+        { offset: 1,   transform: 'none' }
+      ], { duration: DUR });
+    }
 
-    arr = next;
     setTimeout(step, DUR + 680);
   };
   setTimeout(step, 900);
