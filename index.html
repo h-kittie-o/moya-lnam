@@ -32,14 +32,18 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg
 .page{max-width:480px;margin:0 auto;padding:calc(19px + env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom));overflow-x:clip}
 
 /* Шапка: на вузьких екранах усе пропорційно зменшується */
-.brand{--u:min(1px, calc((100vw - 48px) / 333));display:flex;align-items:center;justify-content:center;height:calc(53 * var(--u));gap:calc(8 * var(--u))}
-.brand .logo{width:calc(24 * var(--u));height:calc(48 * var(--u));flex:none}
-.brand h1{font:700 calc(28 * var(--u))/1.2 Montserrat,sans-serif;white-space:nowrap;margin-right:calc(2 * var(--u))}
-.deco{position:relative;flex:none;width:calc(126 * var(--u));height:calc(48 * var(--u))}
-.deco img{position:absolute;top:50%;left:0;will-change:left,transform}
-.deco .flower{width:calc(39 * var(--u));height:calc(42 * var(--u));margin-top:calc(-21 * var(--u))}
-.deco .star{width:calc(25 * var(--u));height:calc(23 * var(--u));margin-top:calc(-11.5 * var(--u));left:calc(45 / 126 * 100%)}
-.deco .cup{width:calc(50 * var(--u));height:calc(31 * var(--u));margin-top:calc(-15.5 * var(--u));left:calc(76 / 126 * 100%)}
+.brand{--u:min(1px, calc((100vw - 48px) / 333));display:flex;align-items:center;justify-content:center;height:calc(53 * var(--u))}
+.brand h1{order:1;font:700 calc(28 * var(--u))/1.2 Montserrat,sans-serif;white-space:nowrap;margin-right:calc(10 * var(--u))}
+.brand .el{flex:none;display:block;will-change:transform}
+/* місця: 0 — перед назвою, 1–3 — після неї */
+.brand .s0{order:0;margin-right:calc(8 * var(--u))}
+.brand .s1{order:2;margin-right:calc(6 * var(--u))}
+.brand .s2{order:3;margin-right:calc(6 * var(--u))}
+.brand .s3{order:4;margin-right:0}
+.brand .logo{width:calc(24 * var(--u));height:calc(48 * var(--u))}
+.brand .flower{width:calc(39 * var(--u));height:calc(42 * var(--u))}
+.brand .star{width:calc(25 * var(--u));height:calc(23 * var(--u))}
+.brand .cup{width:calc(50 * var(--u));height:calc(31 * var(--u))}
 
 /* Відео на всю ширину */
 .video{position:relative;margin-top:54px;aspect-ratio:16/9;background:#f3d9c4;overflow:hidden}
@@ -93,13 +97,11 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg
 <main class="page">
 
   <header class="brand">
-    <img class="logo" src="assets/logo.svg" alt="">
+    <img class="el logo s0" src="assets/logo.svg" alt="">
     <h1>Моя ЛНАМ</h1>
-    <div class="deco" aria-hidden="true">
-      <img class="flower" src="assets/deco-flower.svg" alt="">
-      <img class="star" src="assets/deco-star.svg" alt="">
-      <img class="cup" src="assets/deco-cup.svg" alt="">
-    </div>
+    <img class="el flower s1" src="assets/deco-flower.svg" alt="" aria-hidden="true">
+    <img class="el star s2" src="assets/deco-star.svg" alt="" aria-hidden="true">
+    <img class="el cup s3" src="assets/deco-cup.svg" alt="" aria-hidden="true">
   </header>
 
   <section class="video" aria-label="Відео про застосунок">
@@ -235,50 +237,98 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg
   });
 })();
 
-/* Декор у шапці постійно міняється місцями */
+/* Шапка: логотип, квітка, зірочка й чашка постійно міняються місцями.
+   Хто їде в один бік — підстрибує, хто в інший — пірнає, тож лінії не торкаються;
+   через назву перелітають з запасом, а високі елементи трохи стискаються в польоті */
 (() => {
-  const box = document.querySelector('.deco');
-  const els = [...box.querySelectorAll('img')];
-  const W = [39, 25, 50], GAP = 6, TOTAL = 126;
-  let order = [0, 1, 2];
-  const pos = o => { const p = []; let x = 0; for (const i of o) { p[i] = x / TOTAL * 100; x += W[i] + GAP; } return p; };
-  const place = o => { const p = pos(o); els.forEach((el, i) => { el.style.left = p[i] + '%'; }); };
-  place(order);
+  const brand = document.querySelector('.brand');
+  const title = brand.querySelector('h1');
+  const els = [...brand.querySelectorAll('.el')];          // logo, flower, star, cup
+  let arr = [0, 1, 2, 3];                                   // хто на якому місці (0 — перед назвою)
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
 
-  const DUR = 920, REST = 680;
+  const apply = a => a.forEach((id, slot) => {
+    els[id].classList.remove('s0', 's1', 's2', 's3');
+    els[id].classList.add('s' + slot);
+  });
   const moves = [
-    o => [o[1], o[2], o[0]],   // перший перестрибує в кінець
-    o => [o[2], o[0], o[1]],   // останній перестрибує на початок
-    o => [o[1], o[0], o[2]],   // міняються перші два
-    o => [o[0], o[2], o[1]],   // міняються останні два
+    a => [a[1], a[0], a[2], a[3]],   // через назву
+    a => [a[1], a[0], a[2], a[3]],   //   (частіше)
+    a => [a[0], a[2], a[1], a[3]],
+    a => [a[0], a[1], a[3], a[2]],
+    a => [a[0], a[2], a[3], a[1]],   // перший праворуч перестрибує в кінець
+    a => [a[0], a[3], a[1], a[2]],   // останній — на початок
+    a => [a[1], a[2], a[3], a[0]],   // усі по колу вперед
+    a => [a[3], a[0], a[1], a[2]],   // усі по колу назад
   ];
-  let last = -1;
+  const ease = 'cubic-bezier(.4,0,.3,1)';
+  let lastKey = '';
+
   const step = () => {
     if (document.hidden) { setTimeout(step, 800); return; }
-    let m; do { m = Math.floor(Math.random() * moves.length); } while (m === last);
-    last = m;
-    const next = moves[m](order), from = pos(order), to = pos(next);
-    // хто їде вправо — підстрибує над рядком, хто вліво — пірнає під нього,
-    // тож вони розминаються, не торкаючись лініями
-    const ease = 'cubic-bezier(.4,0,.3,1)';
-    els.forEach((el, i) => {
-      const d = to[i] - from[i];
-      if (Math.abs(d) < 0.01) return;
-      const right = d > 0;
-      const y = right ? 'calc(-50% - 2px)' : 'calc(50% + 2px)';
-      const rot = right ? -12 : 9;
-      el.animate([
-        { offset: 0,   left: from[i] + '%',            transform: 'none', easing: ease },
-        { offset: .26, left: from[i] + d * .05 + '%',  transform: `translateY(${y}) rotate(${rot}deg)`, easing: ease },
-        { offset: .64, left: from[i] + d * .95 + '%',  transform: `translateY(${y}) rotate(${-rot * .4}deg)`, easing: ease },
-        { offset: .84, left: to[i] + '%',              transform: 'scale(1.08, .92)', easing: ease },
-        { offset: 1,   left: to[i] + '%',              transform: 'none' }
+    let next, key;
+    do { next = moves[Math.floor(Math.random() * moves.length)](arr); key = next.join(''); }
+    while (key === arr.join('') || key === lastKey);       // не повертатися одразу назад
+    lastKey = arr.join('');
+
+    const u = brand.getBoundingClientRect().height / 53;
+    const sy = scrollY;
+    const r0 = els.map(e => e.getBoundingClientRect());
+    const t0 = title.getBoundingClientRect();
+    apply(next);
+    const r1 = els.map(e => e.getBoundingClientRect());
+    const t1 = title.getBoundingClientRect();
+
+    const cy = r0[0].top + r0[0].height / 2 + sy;          // середня лінія шапки
+    const topLimit = 7, bottomLimit = brand.getBoundingClientRect().bottom + sy + 40 * u;
+    const movers = [0, 1, 2, 3].filter(i => Math.abs(r0[i].left - r1[i].left) > .5);
+    if (!movers.length) { arr = next; setTimeout(step, 400); return; }
+
+    // напрямок: хто їде найдалі — вгору, якщо він не найвищий; решта — навпаки
+    const dist = i => Math.abs(r1[i].left - r0[i].left);
+    const far = movers.reduce((m, i) => dist(i) > dist(m) ? i : m, movers[0]);
+    const farRight = r1[far].left > r0[far].left;
+    const farUp = movers.length === 2
+      ? r0[far].height <= r0[movers.find(i => i !== far)].height
+      : !(movers.every(i => i === far || r0[i].height < r0[far].height));
+    const isUp = i => ((r1[i].left > r0[i].left) === farRight) ? farUp : !farUp;
+
+    // що лежить на шляху (нерухоме): назва й елементи, які стоять
+    const glyphHalf = 9.8 * u;
+    const obstacles = [{ l: Math.min(t0.left, t1.left), r: Math.max(t0.right, t1.right), half: glyphHalf }]
+      .concat([0, 1, 2, 3].filter(i => !movers.includes(i)).map(i => ({ l: r0[i].left, r: r0[i].right, half: r0[i].height / 2 })));
+
+    const maxDist = Math.max(...movers.map(dist), Math.abs(t1.left - t0.left));
+    const DUR = 880 + Math.min(260, maxDist / u) * .8;
+
+    movers.forEach(i => {
+      const a = r0[i], b = r1[i], h = a.height, up = isUp(i);
+      const l = Math.min(a.left, b.left) + 1, r = Math.max(a.right, b.right) - 1;
+      let c = 2 * u;
+      obstacles.forEach(o => { if (o.r > l && o.l < r) c = Math.max(c, o.half + 3 * u); });
+      const room = up ? cy - topLimit - c : bottomLimit - cy - c;
+      const s = Math.max(.55, Math.min(1, room / h));
+      const y = (up ? -1 : 1) * (c + s * h / 2);
+      const dx = a.left - b.left, k = Math.min(.05, 4 * u / Math.abs(dx));
+      const rot = (up ? -11 : 8) * (dx < 0 ? 1 : -1);
+      els[i].animate([
+        { offset: 0,   transform: `translate(${dx}px,0)`, easing: ease },
+        { offset: .26, transform: `translate(${dx * (1 - k)}px,${y}px) rotate(${rot}deg) scale(${s})`, easing: ease },
+        { offset: .64, transform: `translate(${dx * k}px,${y}px) rotate(${-rot * .4}deg) scale(${s})`, easing: ease },
+        { offset: .84, transform: 'translate(0,0) scale(1.08,.92)', easing: ease },
+        { offset: 1,   transform: 'none' }
       ], { duration: DUR });
-      el.style.left = to[i] + '%';
     });
-    order = next;
-    setTimeout(step, DUR + REST);
+    const tdx = t0.left - t1.left;
+    if (Math.abs(tdx) > .5) title.animate([
+      { offset: 0,   transform: `translateX(${tdx}px)` },
+      { offset: .22, transform: `translateX(${tdx}px)`, easing: ease },
+      { offset: .8,  transform: 'none' },
+      { offset: 1,   transform: 'none' }
+    ], { duration: DUR });
+
+    arr = next;
+    setTimeout(step, DUR + 680);
   };
   setTimeout(step, 900);
 })();
