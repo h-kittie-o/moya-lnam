@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Моя ЛНАМ</title>
+<meta name="description" content="Застосунок для студентів Львівської національної академії мистецтв. Усе для навчання — в одному місці.">
+<meta name="theme-color" content="#fbf6ef">
+<meta property="og:title" content="Моя ЛНАМ">
+<meta property="og:description" content="Застосунок для студентів Львівської національної академії мистецтв.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://h-kittie-o.github.io/moya-lnam/">
+<meta property="og:image" content="https://h-kittie-o.github.io/moya-lnam/assets/poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/Montserrat-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Inter";src:url(assets/fonts/Inter-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url(assets/fonts/Inter-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Montserrat";src:url(assets/fonts/Montserrat-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+
+:root{
+  --bg:#fbf6ef; --ink:#1e1b18; --cta:#fd6216; --line:#e6dccf; --card:#fff;
+  --lav:#e4ddf7; --oil:#f7ecc3; --peach:#f9dcc6; --mint:#d5ebd8; --sky:#d6e5f6; --pink:#f6d8e3; --sage:#e4e9cc;
+  --ease:cubic-bezier(.3,0,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.page{max-width:480px;margin:0 auto;padding:calc(19px + env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom));overflow-x:clip}
+
+/* Шапка: на вузьких екранах усе пропорційно зменшується */
+.brand{--u:min(1px, calc((100vw - 48px) / 333));display:flex;align-items:center;justify-content:center;height:calc(53 * var(--u));gap:calc(8 * var(--u))}
+.brand .logo{width:calc(24 * var(--u));height:calc(48 * var(--u));flex:none}
+.brand h1{font:700 calc(28 * var(--u))/1.2 Montserrat,sans-serif;white-space:nowrap;margin-right:calc(2 * var(--u))}
+.deco{position:relative;flex:none;width:calc(126 * var(--u));height:calc(48 * var(--u))}
+.deco img{position:absolute;top:50%;left:0;will-change:left,transform}
+.deco .flower{width:calc(39 * var(--u));height:calc(42 * var(--u));margin-top:calc(-21 * var(--u))}
+.deco .star{width:calc(25 * var(--u));height:calc(23 * var(--u));margin-top:calc(-11.5 * var(--u));left:calc(45 / 126 * 100%)}
+.deco .cup{width:calc(50 * var(--u));height:calc(31 * var(--u));margin-top:calc(-15.5 * var(--u));left:calc(76 / 126 * 100%)}
+
+/* Відео на всю ширину */
+.video{position:relative;margin-top:54px;aspect-ratio:16/9;background:#f3d9c4;overflow:hidden}
+.video video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.play{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border:0;border-radius:50%;background:var(--cta);display:grid;place-items:center;cursor:pointer;transition:transform .2s var(--ease),opacity .25s}
+.play svg{width:45px;height:45px;display:block}
+.play:active{transform:scale(.92)}
+.play:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.video.playing .play{opacity:0;pointer-events:none}
+
+/* Питання */
+.faq{margin-top:54px;padding:0 24px;display:flex;flex-direction:column;gap:32px}
+.q-head{appearance:none;background:none;border:0;color:inherit;font:inherit;text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer}
+.q-head:focus-visible{outline:2px solid var(--ink);outline-offset:6px;border-radius:6px}
+.q-head span{font:700 clamp(19px, 6.1vw, 22px)/1.23 Montserrat,sans-serif;letter-spacing:-.01em}
+.q-head svg{flex:none;width:24px;height:24px;transition:transform .4s var(--ease)}
+.q.open .q-head svg{transform:rotate(180deg)}
+.q-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.q.open .q-body{grid-template-rows:1fr}
+.q-body>div{overflow:hidden;min-height:0}
+.card{margin-top:16px;background:var(--card);border-radius:0 0 24px 24px;padding:22px 26px;display:flex;flex-direction:column;gap:16px;opacity:0;transform:translateY(-6px);transition:opacity .3s,transform .45s var(--ease)}
+.q.open .card{opacity:1;transform:none;transition-delay:.05s}
+.lead{font-size:15px;line-height:1.21}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px 9px}
+.chip{flex:1 0 auto;height:26px;padding:0 12px;border-radius:999px;display:grid;place-items:center;font-weight:600;font-size:13px;line-height:1;white-space:nowrap}
+
+.stats{display:flex;flex-direction:column;gap:16px}
+.stat{display:flex;align-items:center;gap:16px;min-height:60px;padding:8px 20px;border-radius:24px}
+.stat b{flex:none;width:78px;text-align:center;font:700 28px/1 Montserrat,sans-serif;letter-spacing:-.01em}
+.stat span{font-size:11px;line-height:1.21}
+
+.feat{display:flex;align-items:center;gap:14px;padding:16px 20px}
+.feat i{flex:none;width:27px;height:52px;border-radius:999px;display:grid;place-items:center}
+.feat i svg{width:24px;height:24px}
+.feat strong{display:block;font-weight:600;font-size:15px;line-height:1.2}
+.feat small{display:block;margin-top:2px;font-size:13px;line-height:1.23}
+
+/* Авторка */
+.author{margin-top:118px;padding:0 24px}
+.author h2{font:700 22px/1.23 Montserrat,sans-serif;letter-spacing:-.01em}
+.links{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.links a{display:flex;align-items:center;justify-content:center;height:52px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;transition:background .15s,transform .15s}
+.links a:active{background:#f4ede3;transform:scale(.985)}
+.links a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+@media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="brand">
+    <img class="logo" src="assets/logo.svg" alt="">
+    <h1>Моя ЛНАМ</h1>
+    <div class="deco" aria-hidden="true">
+      <img class="flower" src="assets/deco-flower.svg" alt="">
+      <img class="star" src="assets/deco-star.svg" alt="">
+      <img class="cup" src="assets/deco-cup.svg" alt="">
+    </div>
+  </header>
+
+  <section class="video" aria-label="Відео про застосунок">
+    <video src="assets/lnam-tv.mp4" poster="assets/poster.jpg" preload="metadata" playsinline></video>
+    <button class="play" type="button" aria-label="Дивитися відео">
+      <svg viewBox="0 0 45 45" fill="none" aria-hidden="true"><path d="M34.69 22.5 15 10.31v24.38l19.69-12.19Z" fill="#fff"/><mask id="pm" fill="#fff"><path d="M34.69 22.5 15 10.31v24.38l19.69-12.19Z"/></mask><path d="M15 10.31 34.69 22.5 15 34.69V10.31Z" stroke="#fff" stroke-width="6.56" stroke-linecap="round" stroke-linejoin="round" mask="url(#pm)"/></svg>
+    </button>
+  </section>
+
+  <section class="faq">
+    <div class="q">
+      <button class="q-head" type="button" aria-expanded="false" aria-controls="a1" id="h1q">
+        <span>Що таке Моя ЛНАМ?</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="#1E1B18" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="q-body" id="a1" role="region" aria-labelledby="h1q" inert><div>
+        <div class="card">
+          <p class="lead">Застосунок для студентів Львівської національної академії мистецтв. Усе для навчання — в одному місці:</p>
+          <div class="chips">
+            <span class="chip" style="background:var(--lav)">розклад</span>
+            <span class="chip" style="background:var(--oil)">навчальний рік</span>
+            <span class="chip" style="background:var(--peach)">ДЗ</span>
+            <span class="chip" style="background:var(--mint)">новини</span>
+            <span class="chip" style="background:var(--sky)">оцінки</span>
+            <span class="chip" style="background:var(--pink)">перепустка</span>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="q">
+      <button class="q-head" type="button" aria-expanded="false" aria-controls="a2" id="h2q">
+        <span>Чому це потрібно?</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="#1E1B18" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="q-body" id="a2" role="region" aria-labelledby="h2q" inert><div>
+        <div class="card">
+          <p class="lead">Я опитала 101 студента ЛНАМ. Ось що їм заважає найчастіше:</p>
+          <div class="stats">
+            <div class="stat" style="background:var(--lav)"><b>77</b><span>% студентів важко швидко знайти актуальний розклад</span></div>
+            <div class="stat" style="background:var(--oil)"><b>65</b><span>% пропускали подію, конкурс чи дедлайн, бо не побачили оголошення</span></div>
+            <div class="stat" style="background:var(--peach)"><b>81</b><span>% мешканців гуртожитку забували перепустку</span></div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="q">
+      <button class="q-head" type="button" aria-expanded="false" aria-controls="a3" id="h3q">
+        <span>Що вміє застосунок?</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="#1E1B18" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="q-body" id="a3" role="region" aria-labelledby="h3q" inert><div>
+        <div class="card">
+          <div class="feats">
+            <div class="feat"><i style="background:var(--mint)"><svg viewBox="0 0 24 24" fill="none" stroke="#1E1B18" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><div><strong>Розклад</strong><small>пари на день і тиждень: час, аудиторія, викладач</small></div></div>
+            <div class="feat"><i style="background:var(--lav)"><svg viewBox="0 0 24 24" fill="none" stroke="#1E1B18" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i><div><strong>Навчальний рік</strong><small>сесії, перегляди й канікули на одному календарі</small></div></div>
+            <div class="feat"><i style="background:var(--pink)"><svg viewBox="0 0 24 24" fill="none" stroke="#1E1B18" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><div><strong>ДЗ до кожної пари</strong><small>запиши текстом або надиктуй голосом</small></div></div>
+            <div class="feat"><i style="background:var(--oil)"><svg viewBox="0 0 24 24" fill="none" stroke="#1E1B18" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></i><div><strong>Новини й можливості</strong><small>конкурси, гранти, опенколи й події академії</small></div></div>
+            <div class="feat"><i style="background:var(--sage)"><svg viewBox="0 0 24 24" fill="none" stroke="#1E1B18" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></i><div><strong>Кабінет</strong><small>оцінки з усіх предметів і середній бал</small></div></div>
+            <div class="feat"><i style="background:var(--peach)"><svg viewBox="0 0 24 24" fill="none" stroke="#1E1B18" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13M9 21v-5h6v5M9 10.5h2M13 10.5h2"/></svg></i><div><strong>Перепустка</strong><small>перепустка в гуртожиток завжди в телефоні</small></div></div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="author">
+    <h2>Авторка</h2>
+    <nav class="links" aria-label="Контакти авторки">
+      <a href="https://www.instagram.com/olenk.gr/" target="_blank" rel="noopener">Instagram @olenk.gr</a>
+      <a href="https://t.me/olenk_gr" target="_blank" rel="noopener">Telegram @olenk_gr</a>
+      <a href="https://www.behance.net/ca739978" target="_blank" rel="noopener">Behance Olena Hrabovetska</a>
+    </nav>
+  </section>
+
+</main>
+
+<script>
+/* Питання: відкрите лише одне, як у макеті */
+(() => {
+  const items = [...document.querySelectorAll('.q')];
+  const set = (q, open) => {
+    q.classList.toggle('open', open);
+    q.querySelector('.q-head').setAttribute('aria-expanded', open);
+    q.querySelector('.q-body').inert = !open;
+  };
+  items.forEach(q => q.querySelector('.q-head').addEventListener('click', () => {
+    const open = !q.classList.contains('open');
+    items.forEach(o => set(o, o === q && open));
+  }));
+})();
+
+/* Відео: ▶ запускає зі звуком; повний екран — кнопкою в плеєрі або поворотом телефона */
+(() => {
+  const box = document.querySelector('.video');
+  const v = box.querySelector('video');
+  const btn = box.querySelector('.play');
+  const touch = matchMedia('(pointer: coarse)').matches;
+
+  const enterFs = () => {
+    try {
+      if (v.requestFullscreen) return v.requestFullscreen().catch(() => {});
+      if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+    } catch (_) {}
+  };
+
+  btn.addEventListener('click', () => {
+    v.controls = true;
+    box.classList.add('playing');
+    v.play().catch(() => { v.controls = false; box.classList.remove('playing'); });
+  });
+
+  v.addEventListener('ended', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen();
+    v.controls = false;
+    box.classList.remove('playing');
+    v.load();
+  });
+
+  // у повноекранному режимі — горизонтально (Android, Chrome)
+  document.addEventListener('fullscreenchange', () => {
+    const o = screen.orientation;
+    if (!o) return;
+    if (document.fullscreenElement) { if (o.lock) o.lock('landscape').catch(() => {}); }
+    else if (o.unlock) o.unlock();
+  });
+
+  // повернула телефон під час перегляду — відео на весь екран
+  if (touch) matchMedia('(orientation: landscape)').addEventListener('change', e => {
+    if (e.matches && !v.paused && !document.fullscreenElement && !v.webkitDisplayingFullscreen) enterFs();
+  });
+})();
+
+/* Декор у шапці постійно міняється місцями */
+(() => {
+  const box = document.querySelector('.deco');
+  const els = [...box.querySelectorAll('img')];
+  const W = [39, 25, 50], GAP = 6, TOTAL = 126;
+  let order = [0, 1, 2];
+  const pos = o => { const p = []; let x = 0; for (const i of o) { p[i] = x / TOTAL * 100; x += W[i] + GAP; } return p; };
+  const place = o => { const p = pos(o); els.forEach((el, i) => { el.style.left = p[i] + '%'; }); };
+  place(order);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+
+  const DUR = 920, REST = 680;
+  const moves = [
+    o => [o[1], o[2], o[0]],   // перший перестрибує в кінець
+    o => [o[2], o[0], o[1]],   // останній перестрибує на початок
+    o => [o[1], o[0], o[2]],   // міняються перші два
+    o => [o[0], o[2], o[1]],   // міняються останні два
+  ];
+  let last = -1;
+  const step = () => {
+    if (document.hidden) { setTimeout(step, 800); return; }
+    let m; do { m = Math.floor(Math.random() * moves.length); } while (m === last);
+    last = m;
+    const next = moves[m](order), from = pos(order), to = pos(next);
+    // хто їде вправо — підстрибує над рядком, хто вліво — пірнає під нього,
+    // тож вони розминаються, не торкаючись лініями
+    const ease = 'cubic-bezier(.4,0,.3,1)';
+    els.forEach((el, i) => {
+      const d = to[i] - from[i];
+      if (Math.abs(d) < 0.01) return;
+      const right = d > 0;
+      const y = right ? 'calc(-50% - 2px)' : 'calc(50% + 2px)';
+      const rot = right ? -12 : 9;
+      el.animate([
+        { offset: 0,   left: from[i] + '%',            transform: 'none', easing: ease },
+        { offset: .26, left: from[i] + d * .05 + '%',  transform: `translateY(${y}) rotate(${rot}deg)`, easing: ease },
+        { offset: .64, left: from[i] + d * .95 + '%',  transform: `translateY(${y}) rotate(${-rot * .4}deg)`, easing: ease },
+        { offset: .84, left: to[i] + '%',              transform: 'scale(1.08, .92)', easing: ease },
+        { offset: 1,   left: to[i] + '%',              transform: 'none' }
+      ], { duration: DUR });
+      el.style.left = to[i] + '%';
+    });
+    order = next;
+    setTimeout(step, DUR + REST);
+  };
+  setTimeout(step, 900);
+})();
+</script>
+</body>
+</html>
